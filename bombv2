@@ -1,0 +1,223 @@
+--====================================================
+-- ZAN HUB PRO — CLEAN + STRONG LAG
+-- K = Toggle Lag
+-- M = Reset
+--====================================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Stats = game:GetService("Stats")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+
+--====================================================
+-- LAG SETTINGS (stronger)
+--====================================================
+local lagOn = false
+local BASE_LOAD = 3_200_000
+local SPIKE_LOAD = 6_500_000
+local FREEZE_CHANCE = 0.08
+local spikeTimer = 0
+
+--====================================================
+-- CLEANUP
+--====================================================
+pcall(function()
+	player.PlayerGui:FindFirstChild("ZAN_HUB_PRO"):Destroy()
+end)
+
+--====================================================
+-- GUI
+--====================================================
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.Name = "ZAN_HUB_PRO"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 999999
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.fromOffset(340, 220)
+frame.Position = UDim2.fromScale(0.5, 0.5)
+frame.AnchorPoint = Vector2.new(0.5,0.5)
+frame.BackgroundColor3 = Color3.fromRGB(6,8,18)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,22)
+
+-- Dark shadow (FIXED — no white edge)
+local shadow = Instance.new("ImageLabel", frame)
+shadow.Size = UDim2.new(1,30,1,30)
+shadow.Position = UDim2.new(0,-15,0,-15)
+shadow.BackgroundTransparency = 1
+shadow.Image = "rbxassetid://1316045217"
+shadow.ImageColor3 = Color3.fromRGB(0,0,0)
+shadow.ImageTransparency = 0.6
+shadow.ScaleType = Enum.ScaleType.Slice
+shadow.SliceCenter = Rect.new(10,10,118,118)
+shadow.ZIndex = 0
+
+local stroke = Instance.new("UIStroke", frame)
+stroke.Color = Color3.fromRGB(90,110,255)
+stroke.Transparency = 0.4
+
+--====================================================
+-- TITLE + DISCORD (more visible)
+--====================================================
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,32)
+title.BackgroundTransparency = 1
+title.Text = "ZAN HUB PRO"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+title.TextColor3 = Color3.fromRGB(235,240,255)
+
+local discord = Instance.new("TextLabel", frame)
+discord.Position = UDim2.fromOffset(0,28)
+discord.Size = UDim2.new(1,0,0,16)
+discord.BackgroundTransparency = 1
+discord.Text = "discord.gg/rhd38wcZ9u"
+discord.Font = Enum.Font.Gotham
+discord.TextSize = 12
+discord.TextColor3 = Color3.fromRGB(120,140,255)
+discord.TextTransparency = 0.2
+
+--====================================================
+-- STATUS + STATS
+--====================================================
+local status = Instance.new("TextLabel", frame)
+status.Position = UDim2.fromOffset(20,48)
+status.Size = UDim2.fromOffset(300,16)
+status.BackgroundTransparency = 1
+status.Font = Enum.Font.Gotham
+status.TextSize = 12
+status.TextColor3 = Color3.fromRGB(160,255,180)
+status.Text = "Status: Idle"
+status.TextXAlignment = Enum.TextXAlignment.Left
+
+local pingLabel = status:Clone()
+pingLabel.Parent = frame
+pingLabel.Position = UDim2.fromOffset(20,68)
+pingLabel.Text = "Ping: -- ms"
+pingLabel.TextColor3 = Color3.fromRGB(200,200,220)
+
+local fpsLabel = pingLabel:Clone()
+fpsLabel.Parent = frame
+fpsLabel.Position = UDim2.fromOffset(20,88)
+fpsLabel.Text = "FPS: --"
+
+--====================================================
+-- BUTTONS
+--====================================================
+local function makeButton(text, y)
+	local b = Instance.new("TextButton", frame)
+	b.Position = UDim2.fromOffset(20, y)
+	b.Size = UDim2.fromOffset(300, 42)
+	b.BackgroundColor3 = Color3.fromRGB(70,40,220)
+	b.BorderSizePixel = 0
+	b.Text = text
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 16
+	b.TextColor3 = Color3.fromRGB(255,255,255)
+	b.AutoButtonColor = false
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0,14)
+
+	local grad = Instance.new("UIGradient", b)
+	grad.Color = ColorSequence.new{
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(120,80,255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(50,20,180))
+	}
+
+	b.MouseEnter:Connect(function()
+		TweenService:Create(b, TweenInfo.new(0.12), {Size = UDim2.fromOffset(304,46)}):Play()
+	end)
+
+	b.MouseLeave:Connect(function()
+		TweenService:Create(b, TweenInfo.new(0.12), {Size = UDim2.fromOffset(300,42)}):Play()
+	end)
+
+	return b
+end
+
+local packetBtn = makeButton("Packet", 120)
+local resetBtn = makeButton("Reset", 170)
+
+--====================================================
+-- FUNCTIONS
+--====================================================
+local function setLag(state)
+	lagOn = state
+	packetBtn.Text = lagOn and "Packet (ON)" or "Packet"
+	status.Text = lagOn and "Status: Lagging" or "Status: Idle"
+	status.TextColor3 = lagOn and Color3.fromRGB(255,170,170) or Color3.fromRGB(160,255,180)
+end
+
+packetBtn.MouseButton1Click:Connect(function()
+	setLag(not lagOn)
+end)
+
+resetBtn.MouseButton1Click:Connect(function()
+	setLag(false)
+end)
+
+--====================================================
+-- HOTKEYS
+--====================================================
+UserInputService.InputBegan:Connect(function(i,g)
+	if g then return end
+	if i.KeyCode == Enum.KeyCode.K then setLag(not lagOn) end
+	if i.KeyCode == Enum.KeyCode.M then setLag(false) end
+end)
+
+--====================================================
+-- LAG ENGINE (stronger)
+--====================================================
+RunService.RenderStepped:Connect(function()
+	if not lagOn then return end
+
+	local t = os.clock()
+
+	-- base load
+	for i = 1, BASE_LOAD do
+		math.sin(i * t)
+	end
+
+	-- random spike
+	if tick() > spikeTimer then
+		spikeTimer = tick() + math.random(1,2)
+		for i = 1, SPIKE_LOAD do
+			math.cos(i * t)
+		end
+	end
+
+	-- micro freeze (feels like packet drop)
+	if math.random() < FREEZE_CHANCE then
+		task.wait(0.05)
+	end
+end)
+
+--====================================================
+-- FPS + PING
+--====================================================
+local frames = 0
+local last = os.clock()
+local lastPing = "--"
+
+RunService.RenderStepped:Connect(function()
+	frames += 1
+	if os.clock() - last >= 1 then
+		fpsLabel.Text = "FPS: "..frames
+		pingLabel.Text = "Ping: "..lastPing.." ms"
+		frames = 0
+		last = os.clock()
+	end
+end)
+
+task.spawn(function()
+	while task.wait(0.5) do
+		pcall(function()
+			lastPing = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+		end)
+	end
+end)
